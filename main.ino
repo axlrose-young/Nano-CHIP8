@@ -1,51 +1,11 @@
 #include <stdint.h>
 #include <time.h>
 #include <stdlib.h>
+#include "cpu.h"
+#include "melody.h"
 #include "games.h"
 
 /* To run at 500ips: every instr to be executed in 2ms */
-
-const int8_t chip8_fontset[80] PROGMEM = {
-	0xF0, 0x90, 0x90, 0x90, 0xF0,  // 0
-	0x20, 0x60, 0x20, 0x20, 0x70,  // 1
-	0xF0, 0x10, 0xF0, 0x80, 0xF0,  // 2
-	0xF0, 0x10, 0xF0, 0x10, 0xF0,  // 3
-	0x90, 0x90, 0xF0, 0x10, 0x10,  // 4
-	0xF0, 0x80, 0xF0, 0x10, 0xF0,  // 5
-	0xF0, 0x80, 0xF0, 0x90, 0xF0,  // 6
-	0xF0, 0x10, 0x20, 0x40, 0x40,  // 7
-	0xF0, 0x90, 0xF0, 0x90, 0xF0,  // 8
-	0xF0, 0x90, 0xF0, 0x10, 0xF0,  // 9
-	0xF0, 0x90, 0xF0, 0x90, 0x90,  // A
-	0xE0, 0x90, 0xE0, 0x90, 0xE0,  // B
-	0xF0, 0x80, 0x80, 0x80, 0xF0,  // C
-	0xE0, 0x90, 0x90, 0x90, 0xE0,  // D
-	0xF0, 0x80, 0xF0, 0x80, 0xF0,  // E
-	0xF0, 0x80, 0xF0, 0x80, 0x80   // F
-};
-
-#define DISP_SIZE 256 		/* 32 * 8*/
-#define MEM_BASE 0x200
-#define BAUD_RATE 230400
-#define ROM_SIZE sizeof(UFO)
-#define RAM_SIZE 1024
-#define BTN_LEFT 10
-#define BTN_RIGHT 12
-#define BTN_SHOOT 11
-#define POTENTIOMETER A0
-
-uint8_t memory[RAM_SIZE];
-uint8_t V[16];           		/* All general purpose registers */
-uint16_t I;              		/* Register to store memory addr */
-uint16_t pc;             		/* Program counter */
-uint8_t display[DISP_SIZE]; /* 256 bytes or 256*8 = 2048 bits*/
-uint8_t sp;              		/* Stack pointer points to next free slot in the stack */
-uint16_t stack[16];      		/* The stack grtows upwards here */
-uint8_t keys[16];
-uint8_t delay_timer;
-uint8_t sound_timer;
-bool is_running = 0;
-bool draw_flag = 0;
 
 void setup() {
 	Serial.begin(BAUD_RATE);
@@ -54,16 +14,21 @@ void setup() {
 	memset(memory, 0, RAM_SIZE);
 	memset(keys, 0, sizeof(keys));
 
-	for (int i = 0; i < ROM_SIZE; i++) {   /* Loads game ROM to ram at mem start */
-		memory[i] = pgm_read_byte(&UFO[i]);
+	int romSize = sizeof(TETRIS);
+	for (int i = 0; i < romSize; i++) {   /* Loads game ROM at start of ram */
+		memory[i] = pgm_read_byte(&TETRIS[i]);
 	}
 
 	srand(time(NULL));
-	pc = MEM_BASE;    /* Start of game */
-	is_running = 1;
+	pc = MEM_BASE;   /* Start of game */
+	isRunning = 1;
+
+	if (isRunning)
+		melody();
 
 	/* LED init */
-	pinMode(2, OUTPUT);
+	pinMode(ISRUNNING, OUTPUT);		/* isRunning flag LED */
+	pinMode(BUZZER, OUTPUT);			/* Sound timer */
 
 	/* Button init */
 	pinMode(BTN_LEFT, INPUT_PULLUP);
@@ -73,11 +38,12 @@ void setup() {
 
 /* MAIN LOOP */
 void loop() {
-	if (!is_running)
+	if (!isRunning){
+		digitalWrite(ISRUNNING, LOW); 
 		return;
-
+	}
 	/* Electronic side */
-	digitalWrite(2, HIGH);
+	digitalWrite(ISRUNNING, HIGH);
   int val = analogRead(POTENTIOMETER);
 
 	/* Emulator loop */
@@ -94,13 +60,29 @@ void loop() {
     cpuLastTick += cpuInterval;
   }
   if (now - timerLastTick >= timerInterval){
-    if (delay_timer > 0){
-      delay_timer--;
-    }
+    if (delayTimer > 0)
+      delayTimer--;
+		if (soundTimer > 0){
+			tone(BUZZER, 800, 50);
+			soundTimer--;
+		}
     timerLastTick += timerInterval;
   }
   if (draw_flag)
     draw();
+}
+
+void melody(){
+	tone(BUZZER, C5, 80);  delay(92);   
+  tone(BUZZER, E5, 80);  delay(92);   
+  tone(BUZZER, G5, 80);  delay(92);   
+  tone(BUZZER, C6, 160); delay(184); 
+  delay(60);                           
+  tone(BUZZER, B5, 70);  delay(80);   
+  tone(BUZZER, C6, 70); delay(80);   
+  tone(BUZZER, E6, 90); delay(104);  
+  tone(BUZZER, G6, 450); delay(518); 
+  noTone(BUZZER);
 }
 
 void checkInputs() {
@@ -110,13 +92,13 @@ void checkInputs() {
 }
 
 void draw() {
-	Serial.write(0xAA);
+	Serial.write(0xAA);	/* Header byte to sync frames */
 	Serial.write(display, DISP_SIZE);		/* Sending buffer over to pc */
   draw_flag = 0;
 }
 
-static uint8_t memRead(uint16_t addr) {	  /* Helper function to read memory*/
-	if (addr < 0x050)	  /* It probably a font */
+static inline uint8_t memRead(uint16_t addr) {	  /* Helper function to read memory*/
+	if (addr < 0x050)	  /* It's probably a font */
 		return pgm_read_byte(&chip8_fontset[addr]);
 
 	if ((addr < (RAM_SIZE + MEM_BASE)) && (addr >= MEM_BASE))
@@ -133,7 +115,7 @@ static inline void memWrite(uint16_t addr, uint8_t val) {		/* Helper function to
 /* Instructions */
 void emulate_cycle() {
 	if (pc + 1 >= MEM_BASE + RAM_SIZE){
-		is_running = 0;
+		isRunning = 0;
 		return;
 	}
 	uint16_t opcode = memRead(pc) << 8 | memRead(pc + 1);
@@ -280,7 +262,7 @@ void emulate_cycle() {
 		case (0xF000):
 			switch (opcode & 0x00FF) {
 				case (0x0007):
-					V[x] = delay_timer;
+					V[x] = delayTimer;
 					break;
 				case (0x000A):{
 					bool keyPressed = false;
@@ -296,10 +278,10 @@ void emulate_cycle() {
 					break; 
 				}
 				case (0x0015):
-					delay_timer = V[x];
+					delayTimer = V[x];
 					break;
 				case (0x0018):
-					sound_timer = V[x];
+					soundTimer = V[x];
 					break;
 				case (0x001E):
 					I += V[x];
