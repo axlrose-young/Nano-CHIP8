@@ -11,21 +11,6 @@ void setup() {
 	Serial.begin(BAUD_RATE);
 	while (!Serial); 	/* Waits for serial port to connect */
 
-	memset(memory, 0, RAM_SIZE);
-	memset(keys, 0, sizeof(keys));
-
-	int romSize = sizeof(TETRIS);
-	for (int i = 0; i < romSize; i++) {   /* Loads game ROM at start of ram */
-		memory[i] = pgm_read_byte(&TETRIS[i]);
-	}
-
-	srand(time(NULL));
-	pc = MEM_BASE;   /* Start of game */
-	isRunning = 1;
-
-	if (isRunning)
-		melody();
-
 	/* LED init */
 	pinMode(ISRUNNING, OUTPUT);		/* isRunning flag LED */
 	pinMode(BUZZER, OUTPUT);			/* Sound timer */
@@ -34,13 +19,34 @@ void setup() {
 	pinMode(BTN_LEFT, INPUT_PULLUP);
 	pinMode(BTN_SHOOT, INPUT_PULLUP);
 	pinMode(BTN_RIGHT, INPUT_PULLUP);
+
+	memset(memory, 0, RAM_SIZE);
+	memset(keys, 0, sizeof(keys));
+	memset(display, 0, DISP_SIZE);
+	draw();		/* To clear PC side frame buffer */
+	/* Frame buffer pc side does not clear without this extra call */
+	/* Fix can be better frame protocol on PC side */
+
+	gameSelect();
+	for (int i = 0; i < romSize; i++) {   /* Loads game ROM at start of ram */
+		memory[i] = pgm_read_byte(&rom[i]);
+	}
+
+	memset(display, 0, DISP_SIZE);
+	draw();
+
+	srand(time(NULL));
+	pc = MEM_BASE;   /* Start of game */
+	isRunning = 1;
+	if (isRunning)
+		melody();
 }
 
 /* MAIN LOOP */
 void loop() {
 	if (!isRunning){
-		digitalWrite(ISRUNNING, LOW); 
-		return;
+		digitalWrite(ISRUNNING, LOW);
+		exit(1);
 	}
 	/* Electronic side */
 	digitalWrite(ISRUNNING, HIGH);
@@ -115,7 +121,7 @@ static inline void memWrite(uint16_t addr, uint8_t val) {		/* Helper function to
 /* Instructions */
 void emulate_cycle() {
 	if (pc + 1 >= MEM_BASE + RAM_SIZE){
-		isRunning = 0;
+		isRunning = 0; 
 		return;
 	}
 	uint16_t opcode = memRead(pc) << 8 | memRead(pc + 1);

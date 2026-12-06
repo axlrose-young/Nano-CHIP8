@@ -4,12 +4,27 @@
 #define DISP_SIZE 256 		/* 32 * 8*/
 #define MEM_BASE 0x200
 #define BAUD_RATE 230400
-#define RAM_SIZE 1024
+#define RAM_SIZE 1024       /* Note: Inavders won't fit. Arnd 1300 needed */
 #define ISRUNNING 2         /* isRunning flag LED */
 #define BTN_LEFT 10
 #define BTN_RIGHT 12
 #define BTN_SHOOT 11
 #define POTENTIOMETER A0
+
+uint8_t memory[RAM_SIZE];
+uint8_t V[16];           		/* All general purpose registers */
+uint16_t I;              		/* Register to store memory addr */
+uint16_t pc;             		/* Program counter */
+uint8_t display[DISP_SIZE];     /* 256 bytes or 256*8 = 2048 bits*/
+uint8_t sp;              		/* Stack pointer points to next free slot in the stack */
+uint16_t stack[16];      		/* The stack grows upwards here */
+uint8_t keys[16];               /* Only around 5 keys will be used */
+uint8_t delayTimer;             /* */
+uint8_t soundTimer;
+bool isRunning = 0;
+bool draw_flag = 0;
+const unsigned char* rom;
+size_t romSize = 0;
 
 const int8_t chip8_fontset[80] PROGMEM = {
 	0xF0, 0x90, 0x90, 0x90, 0xF0,  // 0
@@ -30,17 +45,34 @@ const int8_t chip8_fontset[80] PROGMEM = {
 	0xF0, 0x80, 0xF0, 0x80, 0x80   // F
 };
 
-uint8_t memory[RAM_SIZE];
-uint8_t V[16];           		/* All general purpose registers */
-uint16_t I;              		/* Register to store memory addr */
-uint16_t pc;             		/* Program counter */
-uint8_t display[DISP_SIZE]; /* 256 bytes or 256*8 = 2048 bits*/
-uint8_t sp;              		/* Stack pointer points to next free slot in the stack */
-uint16_t stack[16];      		/* The stack grtows upwards here */
-uint8_t keys[16];
-uint8_t delayTimer;
-uint8_t soundTimer;
-bool isRunning = 0;
-bool draw_flag = 0;
+const uint8_t menuFont[27][5] PROGMEM = {
+    {0x60, 0x90, 0xF0, 0x90, 0x90}, // A
+    {0xE0, 0x90, 0xE0, 0x90, 0xE0}, // B
+    {0x70, 0x80, 0x80, 0x80, 0x70}, // C
+    {0xE0, 0x90, 0x90, 0x90, 0xE0}, // D
+    {0xF0, 0x80, 0xE0, 0x80, 0xF0}, // E
+    {0xF0, 0x80, 0xE0, 0x80, 0x80}, // F
+    {0x70, 0x80, 0xB0, 0x90, 0x70}, // G
+    {0x90, 0x90, 0xF0, 0x90, 0x90}, // H
+    {0xE0, 0x40, 0x40, 0x40, 0xE0}, // I
+    {0x30, 0x10, 0x10, 0x90, 0x60}, // J
+    {0x90, 0xA0, 0xC0, 0xA0, 0x90}, // K 
+    {0x80, 0x80, 0x80, 0x80, 0xF0}, // L 
+    {0x90, 0xF0, 0xF0, 0x90, 0x90}, // M  
+    {0x90, 0xD0, 0xB0, 0x90, 0x90}, // N   
+    {0x60, 0x90, 0x90, 0x90, 0x60}, // O   
+    {0xE0, 0x90, 0xE0, 0x80, 0x80}, // P   
+    {0x60, 0x90, 0x90, 0xB0, 0x70}, // Q   
+    {0xE0, 0x90, 0xE0, 0xA0, 0x90}, // R   
+    {0x70, 0x80, 0x60, 0x10, 0xE0}, // S  
+    {0xF0, 0x40, 0x40, 0x40, 0x40}, // T   
+    {0x90, 0x90, 0x90, 0x90, 0x60}, // U  
+    {0x90, 0x90, 0x90, 0x60, 0x60}, // V
+    {0x90, 0x90, 0xF0, 0xF0, 0x90}, // W 
+    {0x90, 0x60, 0x60, 0x60, 0x90}, // X
+    {0x90, 0x90, 0x60, 0x40, 0x40}, // Y
+    {0xF0, 0x20, 0x40, 0x80, 0xF0}, // Z
+    {0x10, 0x08, 0x04, 0x08, 0x10}  // >
+};
 
 #endif
