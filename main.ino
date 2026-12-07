@@ -17,9 +17,11 @@ void setup() {
 
 	/* Button init */
 	pinMode(BTN_LEFT, INPUT_PULLUP);
-	pinMode(BTN_SHOOT, INPUT_PULLUP);
+	pinMode(BTN_UP, INPUT_PULLUP);
+	pinMode(BTN_DOWN, INPUT_PULLUP);
 	pinMode(BTN_RIGHT, INPUT_PULLUP);
-
+	pinMode(BTN_ACTION, INPUT_PULLUP);
+	
 	memset(memory, 0, RAM_SIZE);
 	memset(keys, 0, sizeof(keys));
 	memset(display, 0, DISP_SIZE);
@@ -31,15 +33,14 @@ void setup() {
 	for (int i = 0; i < romSize; i++) {   /* Loads game ROM at start of ram */
 		memory[i] = pgm_read_byte(&rom[i]);
 	}
-
 	memset(display, 0, DISP_SIZE);
 	draw();
 
-	srand(time(NULL));
-	pc = MEM_BASE;   /* Start of game */
 	isRunning = 1;
 	if (isRunning)
 		melody();
+	srand(time(NULL));
+	pc = MEM_BASE;   /* Start of game */
 }
 
 /* MAIN LOOP */
@@ -93,7 +94,9 @@ void melody(){
 
 void checkInputs() {
 	keys[0x4] = !digitalRead(BTN_LEFT);
-	keys[0x5] = !digitalRead(BTN_SHOOT);
+	keys[0x2] = !digitalRead(BTN_UP);
+	keys[0x8] = !digitalRead(BTN_DOWN);
+	keys[0x5] = !digitalRead(BTN_ACTION);
 	keys[0x6] = !digitalRead(BTN_RIGHT);
 }
 

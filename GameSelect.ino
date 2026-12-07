@@ -21,11 +21,11 @@ void gameSelect(){
       redraw = 1;
       delay(200);
     }
-    if (!digitalRead(11)){
+    if (!digitalRead(12)){
       switch (cursorY){
         case 0:{
-          rom = IBM;
-          romSize = sizeof(IBM);
+          rom = TANK;
+          romSize = sizeof(TANK);
           break;
         }
         case 6:{
@@ -57,7 +57,7 @@ void gameSelect(){
 void menu(){
   memset(display, 0, DISP_SIZE);
   drawText(">", 0, cursorY);
-  drawText("IBM", 8, 0);   /* 8th x-position meaning byte 1. Leaving byte 0 for selector */
+  drawText("TANK", 8, 0);   /* 8th x-position meaning byte 1. Leaving byte 0 for selector */
   drawText("BRIX", 8, 6);
   drawText("TETRIS", 8, 12);
   drawText("WIPEOFF", 8, 18);
