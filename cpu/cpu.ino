@@ -21,7 +21,7 @@ void setup() {
 	pinMode(BTN_UP, INPUT_PULLUP);
 	pinMode(BTN_DOWN, INPUT_PULLUP);
 	pinMode(BTN_RIGHT, INPUT_PULLUP);
-	pinMode(BTN_ACTION, INPUT_PULLUP);
+	pinMode(BTN_PAUSE, INPUT_PULLUP);
 	/* RGB LED init */
 	pinMode(RGB_RED, OUTPUT);
 	pinMode(RGB_GREEN, OUTPUT);
@@ -62,25 +62,34 @@ void loop() {
   static unsigned long timerLastTick = 0;
   long cpuInterval = map(val, 0, 1023, 100, 10000);   /* Uses potentiometer reading to change tickrate */
   const int timerInterval = 16670;   /* timer runs at 60Hz regardless of cpu tick rate */
-  unsigned long now = micros();
+  unsigned long now = micros();			/* Returns snapshot of time elapsed since program start */
 
   checkInputs();    /* Reads button state every loop */
 
-  if (now - cpuLastTick >= cpuInterval){
-    emulate_cycle();
-    cpuLastTick += cpuInterval;
-  }
-  if (now - timerLastTick >= timerInterval){
-    if (delayTimer > 0)
-      delayTimer--;
-		if (soundTimer > 0){
-			tone(BUZZER, 800, 50);
-			soundTimer--;
+	/* Pause detection */
+	currentPause = !digitalRead(BTN_PAUSE);
+	if ((currentPause ^ lastPause) && currentPause)	/* current and last should be different states (^)*/
+		/* and only should pause on falling edge */
+		pause = !pause;
+	lastPause = currentPause;
+
+	if (!pause){
+		if (now - cpuLastTick >= cpuInterval){
+			emulate_cycle();
+			cpuLastTick += cpuInterval;
 		}
-    timerLastTick += timerInterval;
-  }
-  if (draw_flag)
-    draw();
+		if (now - timerLastTick >= timerInterval){
+			if (delayTimer > 0)
+				delayTimer--;
+			if (soundTimer > 0){
+				tone(BUZZER, 800, 50);
+				soundTimer--;
+			}
+			timerLastTick += timerInterval;
+		}
+		if (draw_flag)
+			draw();
+	}
 }
 
 inline void setRGB(int red, int green, int blue) { /* Helper Function */
@@ -106,7 +115,7 @@ void checkInputs() {
 	keys[0x4] = !digitalRead(BTN_LEFT);
 	keys[0x2] = !digitalRead(BTN_UP);
 	keys[0x8] = !digitalRead(BTN_DOWN);
-	keys[0x5] = !digitalRead(BTN_ACTION);
+	//keys[0x5] = !digitalRead(BTN_ACTION);
 	keys[0x6] = !digitalRead(BTN_RIGHT);
 }
 

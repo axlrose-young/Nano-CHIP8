@@ -9,7 +9,7 @@
 #define BTN_UP 9
 #define BTN_DOWN 10
 #define BTN_RIGHT 11
-#define BTN_ACTION 12
+#define BTN_PAUSE 12
 #define RGB_BLUE 3
 #define RGB_RED 5
 #define RGB_GREEN 6
@@ -25,10 +25,15 @@ uint16_t stack[16];      		/* The stack grows upwards here */
 uint8_t keys[16];               /* Only around 5 keys will be used */
 uint8_t delayTimer;             /* */
 uint8_t soundTimer;
+size_t romSize = 0;
+const unsigned char* rom;
+
+/* Flags */
 bool isRunning = 0;
 bool draw_flag = 0;
-const unsigned char* rom;
-size_t romSize = 0;
+bool pause = false; 
+bool currentPause = false;
+bool lastPause = false;
 
 const int8_t chip8_fontset[80] PROGMEM = {
 	0xF0, 0x90, 0x90, 0x90, 0xF0,  // 0
