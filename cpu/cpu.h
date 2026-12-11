@@ -5,12 +5,14 @@
 #define MEM_BASE 0x200
 #define BAUD_RATE 230400
 #define RAM_SIZE 1300       /* Note: Inavders won't fit. Arnd 1300 needed */
-#define ISRUNNING 2         /* isRunning flag LED */
 #define BTN_LEFT 8
 #define BTN_UP 9
 #define BTN_DOWN 10
 #define BTN_RIGHT 11
 #define BTN_ACTION 12
+#define RGB_BLUE 3
+#define RGB_RED 5
+#define RGB_GREEN 6
 #define POTENTIOMETER A0
 
 uint8_t memory[RAM_SIZE];

@@ -8,11 +8,12 @@
 /* To run at 500ips: every instr to be executed in 2ms */
 
 void setup() {
+	setRGB(0, 0, 255); /* blue for no rom booted */
+
 	Serial.begin(BAUD_RATE);
 	while (!Serial); 	/* Waits for serial port to connect */
 
 	/* LED init */
-	pinMode(ISRUNNING, OUTPUT);		/* isRunning flag LED */
 	pinMode(BUZZER, OUTPUT);			/* Sound timer */
 
 	/* Button init */
@@ -21,7 +22,11 @@ void setup() {
 	pinMode(BTN_DOWN, INPUT_PULLUP);
 	pinMode(BTN_RIGHT, INPUT_PULLUP);
 	pinMode(BTN_ACTION, INPUT_PULLUP);
-	
+	/* RGB LED init */
+	pinMode(RGB_RED, OUTPUT);
+	pinMode(RGB_GREEN, OUTPUT);
+	pinMode(RGB_BLUE, OUTPUT);
+
 	memset(memory, 0, RAM_SIZE);
 	memset(keys, 0, sizeof(keys));
 	memset(display, 0, DISP_SIZE);
@@ -35,6 +40,7 @@ void setup() {
 	}
 	memset(display, 0, DISP_SIZE);
 	draw();
+	setRGB(0, 200, 80); /* Booted normal run */
 
 	isRunning = 1;
 	if (isRunning)
@@ -46,11 +52,9 @@ void setup() {
 /* MAIN LOOP */
 void loop() {
 	if (!isRunning){
-		digitalWrite(ISRUNNING, LOW);
 		exit(1);
 	}
 	/* Electronic side */
-	digitalWrite(ISRUNNING, HIGH);
   int val = analogRead(POTENTIOMETER);
 
 	/* Emulator loop */
@@ -77,6 +81,12 @@ void loop() {
   }
   if (draw_flag)
     draw();
+}
+
+inline void setRGB(int red, int green, int blue) { /* Helper Function */
+	analogWrite(RGB_RED, red);
+	analogWrite(RGB_GREEN, green);
+	analogWrite(RGB_BLUE, blue);
 }
 
 void melody(){
@@ -106,7 +116,7 @@ void draw() {
   draw_flag = 0;
 }
 
-static inline uint8_t memRead(uint16_t addr) {	  /* Helper function to read memory*/
+static inline uint8_t memRead(uint16_t addr) {	 /* Helper function */
 	if (addr < 0x050)	  /* It's probably a font */
 		return pgm_read_byte(&chip8_fontset[addr]);
 
@@ -116,13 +126,14 @@ static inline uint8_t memRead(uint16_t addr) {	  /* Helper function to read memo
 	return 0;
 }
 
-static inline void memWrite(uint16_t addr, uint8_t val) {		/* Helper function to write into memory*/
+static inline void memWrite(uint16_t addr, uint8_t val) {		/* Helper function */
 	if (addr < (RAM_SIZE + MEM_BASE) && (addr >= MEM_BASE))
 		memory[addr - MEM_BASE] = val;
 }
 
 /* Instructions */
 void emulate_cycle() {
+	setRGB(0, 255, 0);
 	if (pc + 1 >= MEM_BASE + RAM_SIZE){
 		isRunning = 0; 
 		return;
@@ -344,5 +355,8 @@ void emulate_cycle() {
       draw_flag = 1;
       break;
 		}
+		default:
+			setRGB(255, 0, 0);	/* Unknown opcode */
+			break;
 	}
 }

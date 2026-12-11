@@ -1,7 +1,7 @@
 #ifndef MELODY_H
 #define MELODY_H
 
-#define BUZZER 3
+#define BUZZER 2
 #define C5 523
 #define E5 659
 #define G5 784
