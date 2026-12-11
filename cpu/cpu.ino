@@ -68,10 +68,22 @@ void loop() {
 
 	/* Pause detection */
 	currentPause = !digitalRead(BTN_PAUSE);
-	if ((currentPause ^ lastPause) && currentPause)	/* current and last should be different states (^)*/
-		/* and only should pause on falling edge */
+	if ((currentPause != lastPause) && currentPause)	/* current and last should be different states */
+		/* Also found out this is apparently falling edge detection */
 		pause = !pause;
 	lastPause = currentPause;
+
+	if (pause){
+		// set a color for this state setRGB();
+		/* Step instruction */
+		currentStep = !digitalRead(BTN_RIGHT);
+		if ((currentStep != lastStep) && currentStep)
+			emulate_cycle();
+		lastStep = currentStep;
+		/* Update elapsed cpu time */
+		cpuLastTick = micros();
+		timerLastTick = micros();
+	}
 
 	if (!pause){
 		if (now - cpuLastTick >= cpuInterval){
@@ -87,9 +99,10 @@ void loop() {
 			}
 			timerLastTick += timerInterval;
 		}
-		if (draw_flag)
-			draw();
 	}
+
+	if (draw_flag)
+		draw();
 }
 
 inline void setRGB(int red, int green, int blue) { /* Helper Function */
@@ -115,7 +128,6 @@ void checkInputs() {
 	keys[0x4] = !digitalRead(BTN_LEFT);
 	keys[0x2] = !digitalRead(BTN_UP);
 	keys[0x8] = !digitalRead(BTN_DOWN);
-	//keys[0x5] = !digitalRead(BTN_ACTION);
 	keys[0x6] = !digitalRead(BTN_RIGHT);
 }
 

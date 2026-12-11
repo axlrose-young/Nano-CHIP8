@@ -29,11 +29,13 @@ size_t romSize = 0;
 const unsigned char* rom;
 
 /* Flags */
-bool isRunning = 0;
-bool draw_flag = 0;
+bool isRunning = false;
+bool draw_flag = false;
 bool pause = false; 
 bool currentPause = false;
 bool lastPause = false;
+bool currentStep = false;
+bool lastStep = false;
 
 const int8_t chip8_fontset[80] PROGMEM = {
 	0xF0, 0x90, 0x90, 0x90, 0xF0,  // 0
