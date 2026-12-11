@@ -77,9 +77,17 @@ void loop() {
 		// set a color for this state setRGB();
 		/* Step instruction */
 		currentStep = !digitalRead(BTN_RIGHT);
-		if ((currentStep != lastStep) && currentStep)
+		if ((currentStep != lastStep) && currentStep){
 			emulate_cycle();
+			/* Send debugger info */
+			Serial.write(0xdb);
+			Serial.write((uint8_t*)&stack, sizeof(stack));
+			Serial.write(V, sizeof(V));
+			Serial.write((uint8_t*)&pc, sizeof(pc));
+			Serial.write((uint8_t*)&sp, sizeof(sp));	
+		}
 		lastStep = currentStep;
+
 		/* Update elapsed cpu time */
 		cpuLastTick = micros();
 		timerLastTick = micros();

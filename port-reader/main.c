@@ -8,12 +8,17 @@
 
 #define BRATE B230400
 #define BUF_SIZE 256
-const int quitByte = 0xff;
+#define DEBUGBUF 51
 
 bool running = 0;
+uint8_t debugBuf[DEBUGBUF] = {0};
 
-int openSerialPort(const char* port)
-{
+uint8_t V[16] = {0};
+uint16_t pc = 0;
+uint8_t sp = 0;
+uint16_t stack[16] = {0};
+
+int openSerialPort(const char* port){
 	int fd = open(port, O_RDWR | O_NOCTTY); 
 	return fd;
 }
@@ -30,6 +35,49 @@ void configurePort(int fd, int brate){
 	tcsetattr(fd, TCSANOW, &tty);
 }
 
+void printDebugInfo(){
+	for (int i = 0; i < 16; i++)
+		printf("V[%d]: %x\n",i, V[i]);
+	printf("Stack ptr: %x\n", sp);
+	printf("PC: %x\n",pc);
+	printf("Stack: ");
+	for (int i = 0; i < 16; i++)
+		printf("%x ",stack[i]);
+	printf("\n");
+}
+
+void readDebugInfo(int fd){
+	size_t total = 0;
+	while (total < DEBUGBUF){
+		ssize_t n = read(fd, debugBuf + total, sizeof(debugBuf) - total);  
+		if (n < 0){
+			perror("Read Failed at stepper");
+			return;
+		}
+		total += n;
+	}
+	for (int i = 0; i < 16; i++)
+		stack[i] = debugBuf[(i * 2) + 1] << 8 | debugBuf[i*2];
+	for (int i = 0; i < 16; i++)
+		V[i] = debugBuf[i + 32];
+	pc = debugBuf[48] | (debugBuf[49] << 8); 
+	sp = debugBuf[50];
+}
+
+void readDisplay(int fd, char* buf){
+	size_t total = 0;
+	while(total < BUF_SIZE){
+		ssize_t n = read(fd, buf + total, BUF_SIZE - total);
+		if (n < 0){
+			perror("Read Failed");
+			return;
+		}
+		if (n == 0)
+			continue;
+		total += n;
+	}
+}
+	
 void readPort(int fd, char* buf){
 	uint8_t header = 0;
 	while (true){
@@ -43,21 +91,14 @@ void readPort(int fd, char* buf){
 			return;	
 		}
 		if (header == 0xAA){
+			readDisplay(fd, buf);
 			break;
 		}
-	}
-
-	size_t total = 0;
-	while(total < BUF_SIZE){
-		ssize_t n = read(fd, buf + total, BUF_SIZE - total);
-		if (n < 0){
-			perror("Read Failed");
-			return;
+		if (header == 0xdb){
+			readDebugInfo(fd);
+			printDebugInfo();
 		}
-		if (n == 0)
-			continue;
-		total += n;
-	}
+	}	
 }
 
 void drawChipBuf(char* buf, SDL_Renderer* render){
