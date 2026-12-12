@@ -16,6 +16,8 @@
 #include <termios.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL.h>
+#include "tui.h"
+#include "sdl.h"
 
 #define BRATE B230400
 #define DISPLEN 256
@@ -49,14 +51,7 @@ void configurePort(int fd, int brate){
 }
 
 void printDebugInfo(){
-	for (int i = 0; i < 16; i++)
-		printf("V[%d]: %x\n",i, V[i]);
-	printf("Stack ptr: %x\n", sp);
-	printf("PC: %x\n",pc);
-	printf("Stack: ");
-	for (int i = 0; i < 16; i++)
-		printf("%x ",stack[i]);
-	printf("\n");
+	debugInit();	
 }
 
 void readPort(int fd, char* buf, int len){

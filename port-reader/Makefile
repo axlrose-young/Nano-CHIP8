@@ -1,8 +1,8 @@
 all:
-	gcc main.c -lSDL2 -O2
+	gcc sdl.c tui.c -lSDL2 -lncurses -O2 -o main
 
 clean:
-	rm -f ./a.out
+	rm -f main
 
 run:
-	./a.out
+	main
