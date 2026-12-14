@@ -1,21 +1,33 @@
-#include <stdio.h>
-#include <ncurses.h>
-#include <string.h>
+#include "tui.h"
 #include "sdl.h"
 
-void drawContents(WINDOW* win, int h, int w);
-void title(WINDOW* win, int width);
-void box1(WINDOW* win, int h, int w);
-void redraw(WINDOW* win);
+void drawContents(int h, int w);
+void title(int width);
+void box1(int h, int w);
 
-void title(WINDOW* win, int width){
+static WINDOW* win;
+
+void tuiClose(){
+	delwin(win);
+	endwin();
+}
+
+void tuiPollEvent(){
+	int ch = wgetch(win);
+	switch (ch){
+		case ERR: break;
+		case KEY_RESIZE: tuiRedraw(); break;
+	}
+}
+
+void title(int width){
 	char* title = "CHIP-8 DEBUGGER";
 	size_t n = strlen(title) - 1;	
 
 	mvwprintw(win, 0, (width - n)/2, "CHIP-8 Debugger");
 }
 
-void box1(WINDOW* win, int h, int w){
+void box1(int h, int w){
 	mvwprintw(win, 2, 2, "CPU STATE");
 	mvwprintw(win, 4, 2, "Program Counter: %04x\t", pc); 
 	mvwhline(win, 5, 1, '-', w - 2);  
@@ -32,7 +44,7 @@ void box1(WINDOW* win, int h, int w){
 		mvwprintw(win, 15 + i, 2, "Depth: %02d: %04x", i, stack[i]);		
 }
 
-void redraw(WINDOW* win){
+void tuiRedraw(){
 	int h, w;
 	getmaxyx(stdscr, h, w);
 	if (wresize(win, h, w) == ERR)
@@ -40,13 +52,13 @@ void redraw(WINDOW* win){
 	werase(win);
 	box(win, 0, 0);
 	
-	drawContents(win, h, w);
+	drawContents(h, w);
 	wrefresh(win);
 }
 
-void drawContents(WINDOW* win, int h, int w){
-	title(win, w);
-	box1(win, h, w);
+void drawContents(int h, int w){
+	title(w);
+	box1(h, w);
 	wrefresh(win);
 }
 
@@ -58,24 +70,11 @@ void debugInit(){
 	int height, width;
 
 	getmaxyx(stdscr, height, width);	
-	WINDOW* myWin = newwin(height, width, 0, 0);	
-	keypad(myWin, TRUE);
-	box(myWin, 0, 0);
+	win = newwin(height, width, 0, 0);	
+	keypad(win, TRUE);
+	nodelay(win, TRUE); /* Makes wgetch non-blocking */
+	box(win, 0, 0);
 
 	/* Main body */
-	drawContents(myWin, height, width);		
-	/* Redraw */
-	while((ch = wgetch(myWin)) != 'x'){
-		switch (ch){
-			case 'x':
-				delwin(myWin);	
-				break;
-			case KEY_RESIZE:{
-				redraw(myWin);
-				break;
-			}
-		}
-		wrefresh(myWin);
-	}
-	endwin();
+	drawContents(height, width);		
 }

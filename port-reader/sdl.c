@@ -12,9 +12,9 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <fcntl.h>
-#include <unistd.h>
-#include <termios.h>
-#include <SDL2/SDL.h>
+#include <unistd.h> 
+#include <termios.h> 
+#include <SDL2/SDL.h> 
 #include <SDL2/SDL.h>
 #include "tui.h"
 #include "sdl.h"
@@ -50,10 +50,6 @@ void configurePort(int fd, int brate){
 	tcsetattr(fd, TCSANOW, &tty);
 }
 
-void printDebugInfo(){
-	debugInit();	
-}
-
 void readPort(int fd, char* buf, int len){
 	size_t total = 0;
 	while (total < len){
@@ -74,6 +70,8 @@ void readDebug(int fd, char* buf){
 		V[i] = buf[i + 32];
 	pc = buf[48] | (buf[49] << 8); 
 	sp = buf[50];
+
+	//tuiRedraw();
 }
 
 void readDisplay(int fd, char* buf){
@@ -99,7 +97,7 @@ void readBuf(int fd){
 		}
 		if (header == 0xdb){ /* Debug info */
 			readDebug(fd, debugBuf);
-			printDebugInfo();
+			break;
 		}
 	}	
 }
@@ -131,6 +129,7 @@ void displayBuf(int fd){
 	SDL_Window* win = SDL_CreateWindow("Chip-8", SDL_WINDOWPOS_CENTERED,
 			SDL_WINDOWPOS_CENTERED, 640, 320, 0);
 	SDL_Renderer* render = SDL_CreateRenderer(win, -1, 0);	
+	debugInit();
 	while (running){
 		SDL_Event event;
 		while(SDL_PollEvent(&event)) {
@@ -141,16 +140,21 @@ void displayBuf(int fd){
 		}
 		if (!running)
 			break;
-		readBuf(fd); //readBuf()
+		tuiPollEvent();
+
+		readBuf(fd); // only reads buffers
 		SDL_SetRenderDrawColor(render, 0x9b, 0xbc, 0x0f, 255); /* bg color */
 		SDL_RenderClear(render);
 
 		drawBuf(display, render);
 		SDL_RenderPresent(render);
+		// tui render
+		tuiRedraw();
 	}	
 	SDL_DestroyRenderer(render);
 	SDL_DestroyWindow(win);
 	SDL_Quit();
+	tuiClose();
 }
 
 int main(){

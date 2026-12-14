@@ -5,4 +5,4 @@ clean:
 	rm -f main
 
 run:
-	main
+	./main
