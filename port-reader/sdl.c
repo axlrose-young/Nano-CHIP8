@@ -15,9 +15,7 @@
 #include <unistd.h> 
 #include <termios.h> 
 #include <SDL2/SDL.h> 
-#include <SDL2/SDL.h>
 #include "tui.h"
-#include "sdl.h"
 
 #define BRATE B230400
 #define DISPLEN 256
@@ -27,7 +25,6 @@ bool running = 0;
 
 uint8_t display[DISPLEN] = {0};
 uint8_t debugBuf[DEBUGLEN] = {0};
-
 uint8_t V[16] = {0};
 uint16_t pc = 0;
 uint8_t sp = 0;
@@ -70,8 +67,6 @@ void readDebug(int fd, char* buf){
 		V[i] = buf[i + 32];
 	pc = buf[48] | (buf[49] << 8); 
 	sp = buf[50];
-
-	//tuiRedraw();
 }
 
 void readDisplay(int fd, char* buf){
@@ -141,15 +136,13 @@ void displayBuf(int fd){
 		if (!running)
 			break;
 		tuiPollEvent();
-
 		readBuf(fd); // only reads buffers
+		tuiRedraw(); // tui render
 		SDL_SetRenderDrawColor(render, 0x9b, 0xbc, 0x0f, 255); /* bg color */
 		SDL_RenderClear(render);
 
 		drawBuf(display, render);
 		SDL_RenderPresent(render);
-		// tui render
-		tuiRedraw();
 	}	
 	SDL_DestroyRenderer(render);
 	SDL_DestroyWindow(win);

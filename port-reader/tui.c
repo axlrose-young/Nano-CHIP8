@@ -1,9 +1,9 @@
 #include "tui.h"
-#include "sdl.h"
+#include "debugVars.h"
 
-void drawContents(int h, int w);
-void title(int width);
-void box1(int h, int w);
+static void drawContents(int h, int w);
+static void title(int width);
+static void box1(int h, int w);
 
 static WINDOW* win;
 
@@ -20,22 +20,22 @@ void tuiPollEvent(){
 	}
 }
 
-void title(int width){
+static void title(int width){
 	char* title = "CHIP-8 DEBUGGER";
 	size_t n = strlen(title) - 1;	
 
 	mvwprintw(win, 0, (width - n)/2, "CHIP-8 Debugger");
 }
 
-void box1(int h, int w){
+static void box1(int h, int w){
 	mvwprintw(win, 2, 2, "CPU STATE");
 	mvwprintw(win, 4, 2, "Program Counter: %04x\t", pc); 
 	mvwhline(win, 5, 1, '-', w - 2);  
 	mvwprintw(win, 6, 2, "Registers");  
 	for (int i = 0; i < 16; i++){
 		int row = 8 + (i/4); 
-		int col = 2 + (i % 4) * 12; 
-		mvwprintw(win, row, col, "V[%02d]: %04x",i, V[i]);	
+		int col = 2 + (i % 4) * 13; 
+		mvwprintw(win, row, col, "V[%02d]: %02x",i, V[i]);	
 	}
 	mvwhline(win, 12, 1, '-', w - 2);
 	mvwprintw(win, 13, 2, "Stack");
@@ -56,7 +56,7 @@ void tuiRedraw(){
 	wrefresh(win);
 }
 
-void drawContents(int h, int w){
+static void drawContents(int h, int w){
 	title(w);
 	box1(h, w);
 	wrefresh(win);
