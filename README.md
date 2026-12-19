@@ -19,15 +19,12 @@ Tested on Arch linux.
 ## Build and flash
 
 ```sh
-cd port-reader
 make
 ```
 
 ## Run
 
 ```sh
-cd port-reader
-make
 ./[viewer] <port>
 ```
 port being the device port to where the arduino is connected
