@@ -85,8 +85,10 @@ void loop() {
 		/* Update elapsed cpu time */
 		cpuLastTick = micros();
 		timerLastTick = micros();
+		if (draw_flag) 
+			draw();
 	}
-	if (!pause){
+	else {
 		if (now - cpuLastTick >= cpuInterval){
 			emulate_cycle();
 			cpuLastTick += cpuInterval;
@@ -98,6 +100,8 @@ void loop() {
 				tone(BUZZER, 800, 50);
 				soundTimer--;
 			}
+			if (draw_flag)
+				draw();
 			timerLastTick += timerInterval;
 		}
 		if (now - debugLastWrite >= debugWriteInterval){
@@ -105,8 +109,6 @@ void loop() {
 			debugLastWrite = micros(); 
 		}
 	}
-	if (draw_flag)
-		draw();
 }
 
 inline void setRGB(int red, int green, int blue) { /* Helper Function */

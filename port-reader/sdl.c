@@ -47,7 +47,7 @@ void configurePort(int fd, int brate){
 	tcsetattr(fd, TCSANOW, &tty);
 }
 
-void readPort(int fd, char* buf, int len){
+void readPort(int fd, uint8_t* buf, int len){
 	size_t total = 0;
 	while (total < len){
 		ssize_t n = read(fd, buf + total, len - total);  
@@ -59,7 +59,7 @@ void readPort(int fd, char* buf, int len){
 	}
 }
 
-void readDebug(int fd, char* buf){
+void readDebug(int fd, uint8_t* buf){
 	readPort(fd, buf, DEBUGLEN);
 	for (int i = 0; i < 16; i++)
 		stack[i] = buf[(i * 2) + 1] << 8 | buf[i*2];
@@ -69,7 +69,7 @@ void readDebug(int fd, char* buf){
 	sp = buf[50];
 }
 
-void readDisplay(int fd, char* buf){
+void readDisplay(int fd, uint8_t* buf){
 	readPort(fd, buf, DISPLEN);
 }
 	
@@ -97,7 +97,7 @@ void readBuf(int fd){
 	}	
 }
 
-void drawBuf(char* buf, SDL_Renderer* render){
+void drawBuf(uint8_t* buf, SDL_Renderer* render){
 	for (int y = 0; y < 32; y++){
 		for (int x = 0; x < 64; x++){
 			uint8_t byte = buf[((y*64) + x) / 8];
