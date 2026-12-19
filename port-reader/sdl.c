@@ -150,8 +150,9 @@ void displayBuf(int fd){
 	tuiClose();
 }
 
-int main(){
-	const char* port = "/dev/ttyUSB0";
+int main(int argc, char** argv){
+	//const char* port = "/dev/ttyUSB0";
+	char* port = (argc > 1) ? argv[1] : "/dev/ttyUSB0"; 
 
 	int fd = openSerialPort(port);
 	if (fd < 0){

@@ -66,7 +66,6 @@ void debugInit(){
 	initscr();
 	noecho();
 	curs_set(0);
-	int ch;
 	int height, width;
 
 	getmaxyx(stdscr, height, width);	
