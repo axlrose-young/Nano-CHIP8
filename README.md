@@ -27,8 +27,8 @@ make
 ```sh
 ./[viewer] <port>
 ```
-port being the device port to where the arduino is connected
-if port is connected to /dev/ttyUSB0 just run the program without specifying port.
+port being the device port to where the arduino is connected to.
+If port used is /dev/ttyUSB0 just run the program without specifying port.
 
 ## Controls
 
