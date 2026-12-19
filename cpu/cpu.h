@@ -6,9 +6,9 @@
 #define BAUD_RATE 230400
 #define RAM_SIZE 1300       /* Note: Inavders won't fit. Arnd 1300 needed */
 #define BTN_LEFT 8
-#define BTN_UP 9
-#define BTN_DOWN 10
-#define BTN_RIGHT 11
+#define BTN_ACTION 9
+#define BTN_RIGHT 10
+#define BTN_STEP 11
 #define BTN_PAUSE 12
 #define RGB_BLUE 3
 #define RGB_RED 5

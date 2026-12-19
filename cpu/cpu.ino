@@ -5,11 +5,7 @@
 #include "melody.h"
 #include "games.h"
 
-/* To run at 500ips: every instr to be executed in 2ms */
-
 void setup() {
-	setRGB(0, 0, 255); /* blue for no rom booted */
-
 	Serial.begin(BAUD_RATE);
 	while (!Serial); 	/* Waits for serial port to connect */
 
@@ -18,9 +14,9 @@ void setup() {
 
 	/* Button init */
 	pinMode(BTN_LEFT, INPUT_PULLUP);
-	pinMode(BTN_UP, INPUT_PULLUP);
-	pinMode(BTN_DOWN, INPUT_PULLUP);
+	pinMode(BTN_ACTION, INPUT_PULLUP);
 	pinMode(BTN_RIGHT, INPUT_PULLUP);
+	pinMode(BTN_STEP, INPUT_PULLUP);
 	pinMode(BTN_PAUSE, INPUT_PULLUP);
 	/* RGB LED init */
 	pinMode(RGB_RED, OUTPUT);
@@ -32,15 +28,14 @@ void setup() {
 	memset(display, 0, DISP_SIZE);
 	draw();		/* To clear PC side frame buffer */
 	/* Frame buffer pc side does not clear without this extra call */
-	/* Fix can be better frame protocol on PC side */
 
+	setRGB(0, 0, 250); /* Booted normal run */
 	gameSelect();
 	for (int i = 0; i < romSize; i++) {   /* Loads game ROM at start of ram */
 		memory[i] = pgm_read_byte(&rom[i]);
 	}
 	memset(display, 0, DISP_SIZE);
 	draw();
-	setRGB(0, 200, 80); /* Booted normal run */
 
 	isRunning = 1;
 	if (isRunning)
@@ -60,8 +55,12 @@ void loop() {
 	/* Emulator loop */
   static unsigned long cpuLastTick = 0;
   static unsigned long timerLastTick = 0;
+	static unsigned long debugLastWrite = 0;
   long cpuInterval = map(val, 0, 1023, 100, 10000);   /* Uses potentiometer reading to change tickrate */
-  const int timerInterval = 16670;   /* timer runs at 60Hz regardless of cpu tick rate */
+	/* 100ips to 10000ips */
+
+  const unsigned long timerInterval = 16670;   /* timer runs at 60Hz regardless of cpu tick rate */
+	const unsigned long debugWriteInterval = 100000;
   unsigned long now = micros();			/* Returns snapshot of time elapsed since program start */
 
   checkInputs();    /* Reads button state every loop */
@@ -74,17 +73,12 @@ void loop() {
 	lastPause = currentPause;
 
 	if (pause){
-		// set a color for this state setRGB();
+		setRGB(225,225,0);	/* Yellow */
 		/* Step instruction */
-		currentStep = !digitalRead(BTN_RIGHT);
+		currentStep = !digitalRead(BTN_STEP);
 		if ((currentStep != lastStep) && currentStep){
 			emulate_cycle();
-			/* Send debugger info */
-			Serial.write(0xdb);
-			Serial.write((uint8_t*)&stack, sizeof(stack));
-			Serial.write(V, sizeof(V));
-			Serial.write((uint8_t*)&pc, sizeof(pc));
-			Serial.write((uint8_t*)&sp, sizeof(sp));	
+			writeDebugInfo(); /* Writes for every button press */
 		}
 		lastStep = currentStep;
 
@@ -92,7 +86,6 @@ void loop() {
 		cpuLastTick = micros();
 		timerLastTick = micros();
 	}
-
 	if (!pause){
 		if (now - cpuLastTick >= cpuInterval){
 			emulate_cycle();
@@ -107,8 +100,11 @@ void loop() {
 			}
 			timerLastTick += timerInterval;
 		}
+		if (now - debugLastWrite >= debugWriteInterval){
+			writeDebugInfo();
+			debugLastWrite = micros(); 
+		}
 	}
-
 	if (draw_flag)
 		draw();
 }
@@ -134,8 +130,7 @@ void melody(){
 
 void checkInputs() {
 	keys[0x4] = !digitalRead(BTN_LEFT);
-	keys[0x2] = !digitalRead(BTN_UP);
-	keys[0x8] = !digitalRead(BTN_DOWN);
+	keys[0x5] = !digitalRead(BTN_ACTION);
 	keys[0x6] = !digitalRead(BTN_RIGHT);
 }
 
@@ -143,6 +138,14 @@ void draw() {
 	Serial.write(0xAA);	/* Header byte to sync frames */
 	Serial.write(display, DISP_SIZE);		/* Sending buffer over to pc */
   draw_flag = 0;
+}
+
+void writeDebugInfo(){
+	Serial.write(0xdb);
+	Serial.write((uint8_t*)&stack, sizeof(stack));
+	Serial.write(V, sizeof(V));
+	Serial.write((uint8_t*)&pc, sizeof(pc));
+	Serial.write((uint8_t*)&sp, sizeof(sp));	
 }
 
 static inline uint8_t memRead(uint16_t addr) {	 /* Helper function */
@@ -162,7 +165,7 @@ static inline void memWrite(uint16_t addr, uint8_t val) {		/* Helper function */
 
 /* Instructions */
 void emulate_cycle() {
-	setRGB(0, 255, 0);
+	setRGB(0, 255, 0);	/* Green */
 	if (pc + 1 >= MEM_BASE + RAM_SIZE){
 		isRunning = 0; 
 		return;

@@ -13,7 +13,7 @@ void gameSelect(){
       draw();
       redraw = 0;
     }
-    if (!digitalRead(10)){
+    if (!digitalRead(BTN_PAUSE)){
       cursorY += 6;
       if (cursorY > 24){
         cursorY = 0;
@@ -21,11 +21,11 @@ void gameSelect(){
       redraw = 1;
       delay(200);
     }
-    if (!digitalRead(12)){
+    if (!digitalRead(BTN_STEP)){
       switch (cursorY){
         case 0:{
-          rom = TANK;
-          romSize = sizeof(TANK);
+          rom = INVADERS;
+          romSize = sizeof(INVADERS);
           break;
         }
         case 6:{
@@ -44,8 +44,8 @@ void gameSelect(){
           break;
         }
         case 24:{
-          rom = INVADERS;
-          romSize = sizeof(INVADERS);
+          rom = IBM;
+          romSize = sizeof(IBM);
           break;
         }
       }
@@ -57,11 +57,11 @@ void gameSelect(){
 void menu(){
   memset(display, 0, DISP_SIZE);
   drawText(">", 0, cursorY);
-  drawText("TANK", 8, 0);   /* 8th x-position meaning byte 1. Leaving byte 0 for selector */
+  drawText("INVADER", 8, 0);   /* 8th x-position meaning byte 1. Leaving byte 0 for selector */
   drawText("BRIX", 8, 6);
   drawText("TETRIS", 8, 12);
   drawText("WIPEOFF", 8, 18);
-  drawText("SPACE", 8, 24);
+  drawText("IBM", 8, 24);
 }
 
 void drawText(char* game, int x, int y){
